@@ -55,8 +55,6 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:"Comic Sans MS",Tahom
 .classroom-window{top:10%;left:8%;right:auto;width:76px;height:76px;border:5px solid #8a5a35;border-radius:5px;background:#d6b77e;box-shadow:0 4px 0 #69442d;display:flex;align-items:center;justify-content:center;font-size:36px}
 .classroom-window span:nth-child(2),.classroom-window span:nth-child(3){display:none}
 .classroom-window:after{content:"کلاس";position:absolute;bottom:3px;font-size:10px;font-weight:bold;color:#68472d;background:#f8e8bf;padding:1px 5px;border-radius:3px}
-.teacher-shelf{position:absolute;z-index:1;top:15%;right:8%;width:92px;height:13px;background:linear-gradient(#c99255,#87532f);border-radius:3px;box-shadow:0 4px 0 #69442d}
-.teacher-shelf:before{content:"📚";position:absolute;right:18px;bottom:8px;font-size:34px;filter:drop-shadow(1px 2px 1px #76502f)}
 .intro-panel{position:relative;z-index:1;padding:clamp(16px,5vw,32px) 8px;color:#fff}
 .intro-question{font-size:clamp(21px,5.5vw,32px);line-height:1.9;font-weight:900;color:#fff;text-shadow:1px 2px 2px #071e18}
 .intro-start{margin-top:20px;border:0;background:transparent;color:#ffe28a;font:inherit;font-size:clamp(19px,4.5vw,25px);font-weight:bold;text-decoration:underline;text-underline-offset:7px;padding:10px;cursor:pointer}
@@ -85,7 +83,6 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:"Comic Sans MS",Tahom
   <div class="lock-panel hidden" id="lockPanel"><div>⏳ برای تلاش دوباره کمی صبر کن</div><strong id="countdown">۳۰</strong><small>ثانیه تا باز شدن دوباره‌ی سؤال</small></div>
  </div>
 </div>
-<div class="teacher-shelf" aria-label="تاقچه و کتاب"></div>
 <div class="teacher-desk"><div class="desk-book">📚</div><div class="desk-pot">🌼</div></div>
 <div class="star-progress" id="starProgress" aria-label="ستاره‌های جمع‌آوری‌شده"><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span><span class="starbit">★</span></div>
 <div class="class-toast" id="toast">به کلاس جادویی خوش آمدی!</div>
