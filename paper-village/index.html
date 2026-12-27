@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>دهکده کاغذی | ماجراجویی پاپی</title>
+<style>
+:root{--ink:#594b42;--cream:#fff8e9;--green:#8ebd83;--gold:#ffd45e}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d9ecdf;font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
+header{width:min(100%,1100px);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(17px,3vw,26px);margin:0;color:#526b52;text-shadow:0 2px #fff}
+.stats{display:flex;gap:8px;align-items:center}.pill,.action{background:#fffaf0;border:2px solid #e6d4ad;border-radius:16px;padding:8px 13px;box-shadow:0 3px 0 #cbb98f;font-weight:bold}
+.action{color:#66513a;cursor:pointer;font-size:14px}
+#stage{position:relative;width:min(100%,1100px);aspect-ratio:16/9;max-height:70vh;border:8px solid #fff9e9;border-radius:22px;overflow:hidden;box-shadow:0 10px 0 #b8cdb8,0 18px 35px #718c7860;background:#b9e1d9}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff8e9d9;text-align:center;padding:20px}
+.panel{max-width:470px;background:#fffdf5;border:3px solid #e5d4ae;border-radius:24px;padding:22px;box-shadow:0 8px 0 #cbb98f}
+.panel h2{margin:0 0 10px;color:#597b59;font-size:clamp(21px,4vw,32px)}.panel p{line-height:1.9;margin:8px 0 16px}
+.big{background:#79ad70;color:white;border:0;border-radius:15px;padding:12px 25px;font-size:18px;font-weight:bold;box-shadow:0 5px 0 #4e8050;cursor:pointer}
+#touch{width:min(100%,1100px);display:flex;justify-content:space-between;align-items:center;direction:ltr;gap:12px}
+.pad{display:flex;gap:10px}.ctrl{width:clamp(52px,10vw,72px);height:clamp(48px,9vw,64px);border:0;border-radius:18px;background:#fff9e9;color:#66513a;font-size:25px;font-weight:bold;box-shadow:0 5px 0 #cbb98f;touch-action:none}
+#jump{width:clamp(76px,15vw,110px);background:#ffdf82}
+.hint{font-size:12px;color:#657b65;text-align:center}
+@media(min-width:800px){#touch{opacity:.86}}
+</style></head>
+<body><main id="app">
+<header><h1>🍃 دهکده کاغذی؛ ماجراجویی پاپی</h1><div class="stats"><div class="pill">⭐ ستاره‌ها: <span id="score">۰</span>/۸</div><button class="action" id="restart">↻ شروع دوباره</button></div></header>
+<section id="stage"><canvas id="game" width="960" height="540" aria-label="بازی دهکده کاغذی"></canvas>
+<div id="overlay"><div class="panel"><h2>به دهکده کاغذی خوش آمدی!</h2><p>من پاپی هستم. باد بزرگ ستاره‌های دهکده را پراکنده کرده است. کمکم کن ۸ ستاره را پیدا کنم و به آسیاب بادی برسانم.</p><button class="big" id="start">شروع ماجراجویی</button></div></div></section>
+<div id="touch"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><button class="ctrl" id="jump">پرش ⤒</button></div>
+<div class="hint">کامپیوتر: کلیدهای ← → و Space &nbsp; | &nbsp; موبایل: دکمه‌های پایین صفحه</div>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),W=960,H=540;
+const scoreEl=document.getElementById('score'),overlay=document.getElementById('overlay');
+let keys={},held={left:false,right:false},started=false,won=false,score=0,cam=0;
+const world=2300,ground=445;
+const player={x:70,y:0,w:42,h:66,vx:0,vy:0,on:false,face:1};
+const stars=[280,510,760,1010,1260,1510,1770,1990].map((x,i)=>({x,y:[330,280,350,295,325,260,340,300][i],got:false}));
+const platforms=[{x:380,y:390,w:110,h:18},{x:640,y:360,w:115,h:18},{x:900,y:395,w:110,h:18},{x:1160,y:370,w:120,h:18},{x:1430,y:390,w:115,h:18},{x:1690,y:350,w:120,h:18}];
+const clouds=[90,390,690,990,1290,1590,1890,2190].map((x,i)=>({x,y:65+(i%3)*45,s:1+(i%2)*.2}));
+function round(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
+function paperPoly(points,fill,stroke='#c3a982'){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}
+function drawCloud(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);round(0,12,105,30,15,'#fff9e9','#e8ddc8');round(18,0,42,38,18,'#fff9e9');round(47,5,45,34,17,'#fff9e9');ctx.restore()}
+function tree(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);paperPoly([[22,0],[54,8],[67,35],[52,61],[15,58],[0,34]],'#82b77b','#648d67');paperPoly([[29,42],[45,42],[43,94],[27,94]],'#b77e58','#956447');ctx.restore()}
+function house(x,y,color){ctx.save();ctx.translate(x,y);paperPoly([[0,42],[75,0],[150,42]],'#c97862','#a95d50');round(10,40,130,100,8,color,'#b99b78');round(58,88,34,52,5,'#8e6d55');round(22,62,27,26,4,'#bfe4df');round(102,62,25,26,4,'#bfe4df');ctx.restore()}
+function background(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a9dcd7');g.addColorStop(1,'#e5f1cf');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+clouds.forEach(a=>drawCloud((a.x-cam*.25+world)% (W+160)-70,a.y,a.s));
+paperPoly([[0,340],[130,260],[260,350],[390,245],[540,345],[690,255],[830,340],[960,270],[960,470],[0,470]],'#b9d9a5','#9ebd8d');
+paperPoly([[0,390],[160,330],[300,390],[470,315],[650,390],[820,325],[960,385],[960,480],[0,480]],'#d3e6b5','#b4cf9a');
+for(let x=130;x<world;x+=300){let sx=x-cam;if(sx>-180&&sx<W+80){tree(sx,335,0.8);}}
+for(let x=230;x<world;x+=480){let sx=x-cam;if(sx>-180&&sx<W+180)house(sx,278,x%2?'#f4d28a':'#e6a9a0');}
+ctx.fillStyle='#b88d65';ctx.fillRect(0,ground,W,H-ground);for(let y=ground+8;y<H;y+=22){ctx.strokeStyle='#d5b18a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+}
+function drawPlayer(){let x=player.x-cam,y=player.y;ctx.save();ctx.translate(x+player.w/2,y+player.h/2);if(player.face<0)ctx.scale(-1,1);
+ctx.shadowColor='#594b4233';ctx.shadowBlur=8;ctx.shadowOffsetY=5;
+round(-18,-31,36,32,14,'#f1c99b','#b98b68'); // head
+// hair
+paperPoly([[-19,-22],[-17,-36],[-5,-42],[8,-38],[18,-29],[12,-28],[5,-33],[-2,-28],[-9,-33]],'#76513e','#654332');
+ctx.fillStyle='#493d35';ctx.beginPath();ctx.arc(-7,-17,2.7,0,7);ctx.arc(7,-17,2.7,0,7);ctx.fill();
+ctx.strokeStyle='#9b5c4d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-10,5,.15,Math.PI-.15);ctx.stroke();
+round(-17,2,34,31,7,'#e9b94e','#b68d3e');round(-16,4,32,31,6,'#5d91bd','#426f99');round(-12,5,8,27,3,'#f1c99b');round(4,5,8,27,3,'#f1c99b');
+ctx.strokeStyle='#76513e';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-8,32);ctx.lineTo(-10,36);ctx.moveTo(8,32);ctx.lineTo(11,36);ctx.stroke();
+ctx.restore()}
+function drawStar(x,y){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(Date.now()/350+x)*.12);ctx.beginPath();for(let i=0;i<10;i++){let r=i%2?9:19,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fillStyle='#ffd451';ctx.fill();ctx.strokeStyle='#d79d32';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);background();
+platforms.forEach(p=>{let x=p.x-cam;if(x>-150&&x<W+150){round(x,p.y,p.w,p.h,7,'#c89567','#a97950');round(x+7,p.y-5,p.w-14,8,4,'#f0d2a4')}})
+stars.forEach(s=>{if(!s.got)drawStar(s.x-cam,s.y)});
+let exit=world-90-cam;round(exit,310,44,135,8,'#b77a4e','#8d5c3c');paperPoly([[exit-8,310],[exit+22,275],[exit+52,310]],'#d9a85d');ctx.fillStyle='#fff4d7';ctx.font='bold 17px Tahoma';ctx.textAlign='center';ctx.fillText('آسیاب',exit+22,300);
+drawPlayer();
+if(won){ctx.fillStyle='#fff';ctx.font='bold 34px Tahoma';ctx.textAlign='center';ctx.fillText('آفرین قهرمان دهکده! ⭐',W/2,120)}
+}
+function update(){if(!started||won)return;
+let left=keys.ArrowLeft||keys.a||held.left,right=keys.ArrowRight||keys.d||held.right;
+player.vx=left?-3.8:right?3.8:0;if(player.vx)player.face=player.vx>0?1:-1;
+player.x=Math.max(0,Math.min(world-player.w,player.x+player.vx));player.vy+=.55;player.y+=player.vy;player.on=false;
+if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.on=true}
+for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+18&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}}
+stars.forEach(s=>{if(!s.got&&Math.hypot((player.x+20)-s.x,(player.y+25)-s.y)<38){s.got=true;score++;scoreEl.textContent=String(score).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d])}});
+cam=Math.max(0,Math.min(world-W,player.x-W*.36));
+if(player.x>world-145&&score===8){won=true;overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>🎉 دهکده نجات پیدا کرد!</h2><p>تو همه ستاره‌ها را پیدا کردی و آسیاب بادی دوباره به حرکت درآمد. آفرین پاپی!</p><button class="big" id="again">بازی دوباره</button></div>';document.getElementById('again').onclick=reset}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+function reset(){score=0;scoreEl.textContent='۰';stars.forEach(s=>s.got=false);player.x=70;player.y=ground-player.h;player.vy=0;cam=0;won=false;started=true;overlay.style.display='none'}
+document.getElementById('start').onclick=()=>{started=true;overlay.style.display='none';player.y=ground-player.h};
+document.getElementById('restart').onclick=()=>{reset()};
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();keys[e.key]=true;if((e.key===' '||e.key==='ArrowUp'||e.key==='w')&&player.on&&started){player.vy=-11;player.on=false}});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+function bind(id,dir){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();held[dir]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>held[dir]=false))}
+bind('left','left');bind('right','right');
+const jb=document.getElementById('jump');jb.addEventListener('pointerdown',e=>{e.preventDefault();if(player.on&&started){player.vy=-11;player.on=false}});
+player.y=ground-player.h;loop();
+})();
+</script></body></html>
